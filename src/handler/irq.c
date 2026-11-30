@@ -8,6 +8,7 @@
 #include "global/_dtb.h"
 #include "manage/_nm.h"
 #include "tools/_virtio.h"
+#include "tools/_vser.h"
 
 extern void _proc(pcb_t *);
 
@@ -54,6 +55,12 @@ void irq_handler_main(pcb_t *proc)
     else if (vhid_irq_handle(irq_nr))
     {
         // log("hid");
+        GIC_CPU_EOI = iar;
+
+        _proc(proc);
+    }
+    else if (vser_irq_handle(irq_nr))
+    {
         GIC_CPU_EOI = iar;
 
         _proc(proc);

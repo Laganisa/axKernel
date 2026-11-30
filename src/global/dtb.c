@@ -98,6 +98,7 @@ uint64_t g_virtio_net_base = 0;
 uint64_t g_virtio_gpu_base = 0;
 uint64_t g_virtio_blk_base = 0;
 uint64_t g_virtio_snd_base = 0;
+uint64_t g_virtio_serial_base = 0;
 uint64_t g_virtio_input_bases[VIRTIO_INPUT_MAX_DEVICES] = {0};
 uint32_t g_virtio_input_irqs[VIRTIO_INPUT_MAX_DEVICES] = {0};
 uint32_t g_virtio_input_count = 0;
@@ -105,6 +106,7 @@ uint32_t g_virtio_input_count = 0;
 uint32_t g_virtio_net_irq;
 uint32_t g_virtio_gpu_irq;
 uint32_t g_virtio_blk_irq;
+uint32_t g_virtio_serial_irq;
 
 void parse_dtb_tokens(uint64_t dtb_addr)
 {
@@ -131,6 +133,7 @@ void parse_dtb_tokens(uint64_t dtb_addr)
     uint8_t is_gpu = 0;
     uint8_t is_blk = 0;
     uint8_t is_snd = 0;
+    uint8_t is_serial = 0;
     uint8_t is_input = 0;
 
     while (1)
@@ -149,6 +152,7 @@ void parse_dtb_tokens(uint64_t dtb_addr)
             is_gpu = 0;
             is_blk = 0;
             is_snd = 0;
+            is_serial = 0;
             is_input = 0;
 
             uint32_t len = fdt_strnlen(node_name, 256) + 1;
@@ -201,6 +205,14 @@ void parse_dtb_tokens(uint64_t dtb_addr)
 #if DEBUG_DTB_FLAG == 1
                     dump("Virtio_SND_IRQ", (uint64_t)node_irq_num);
 #endif
+                }
+            }
+            else if (is_serial && node_mmio_addr != 0)
+            {
+                g_virtio_serial_base = node_mmio_addr;
+                if (has_irq)
+                {
+                    g_virtio_serial_irq = node_irq_num;
                 }
             }
             else if (is_input && node_mmio_addr != 0)
@@ -287,6 +299,14 @@ void parse_dtb_tokens(uint64_t dtb_addr)
 #endif
 
                         is_snd = 1;
+                    }
+                    else if (device_id == 3)
+                    {
+#if DEBUG_DTB_FLAG == 1
+                        dump("Found_Virtio_Serial_At", mmio_addr);
+#endif
+
+                        is_serial = 1;
                     }
                     else if (device_id == 18)
                     {

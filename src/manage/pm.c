@@ -68,6 +68,7 @@ pcb_t *pm_create(
     PMv1_object *obj,
     uint64_t entry,
     uint8_t parid,
+    uint16_t fid,
     uint64_t argc,
     const char *const argv[])
 {
@@ -104,6 +105,7 @@ pcb_t *pm_create(
     new_proc->id = id;      // 프로세스의 id를 할당된 pid로 변경
     new_proc->p_id = parid; // 부모 id를 수정함
     new_proc->state = 0;
+    new_proc->fid = fid; // 파일 id를 수정함
 
     new_proc->heap_start = 0;
     new_proc->heap_break = 0;
@@ -205,10 +207,12 @@ pcb_t *pm_create(
 /*
     프로세스 생성 함수로 넘겨주는 래퍼
 */
+/*
 pcb_t *creat_proc(PMv1_object *obj, void *task, uint8_t parid)
 {
     return pm_create(obj, (uint64_t)task, parid, 0, NULL);
 }
+*/
 
 // 프로세스 삭제 함수
 pcb_t *pm_delete(

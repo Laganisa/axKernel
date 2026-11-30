@@ -234,8 +234,13 @@ int vq_setup_v2(
 
     vq->storage = storage;
     vq->desc = (struct virtq_desc *)storage;
-    vq->avail = (struct virtq_avail *)(storage + VIRTIO_DESC_BYTES);
-    vq->used = (struct virtq_used *)(storage + VIRTIO_USED_OFFSET);
+    vq->avail = (struct virtq_avail *)(
+        storage + queue_size * sizeof(struct virtq_desc));
+    uint32_t used_offset = ALIGN_4K(
+        queue_size * sizeof(struct virtq_desc) +
+        sizeof(uint16_t) * 2 +
+        queue_size * sizeof(uint16_t));
+    vq->used = (struct virtq_used *)(storage + used_offset);
     vq->size = queue_size;
 
     for (uint32_t i = 0; i < VIRTIO_QUEUE_STORAGE; ++i)

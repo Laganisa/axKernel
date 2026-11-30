@@ -3,8 +3,10 @@
 
 uint8_t proc_split(char **args)
 {
-    kshputs_error("sorry yet devo\n");
-    return 0;
+    /*
+        kshputs_error("sorry yet devo\n");
+        return 0;
+    */
 
     uint8_t ret;
     uint64_t hash_check = fnv1a_hash_64(args[0]);
@@ -28,7 +30,7 @@ uint8_t proc_split(char **args)
 
     switch (hash_check)
     {
-    // 프로세스 생성
+    // 프로세스 생성 및 실행
     case 0xF5A2F5190CAEA09C:
         if (prefix_targs[3] != 0)
         {
@@ -55,6 +57,12 @@ uint8_t proc_split(char **args)
 
         // todo 임시로 모드값 2를 줌
         now_pcb = proc_turn(fm_record, args[3], args[2], 2);
+
+        // 실행
+        if (now_pcb != NULL)
+        {
+            pm_awake(pm_object, 0, now_pcb);
+        }
 
         break;
 
@@ -114,11 +122,22 @@ uint8_t proc_split(char **args)
             break;
         }
 
-        kshputs("proc id : ");
+        for (int i = 0; i < MAX_PCB_SIZE; i++)
+        {
+            pcb_t *pcb = &pm_object->PMv1_mem[i];
+
+            if (pcb->fid == now_fcb->fid)
+            {
+                now_pcb = pcb;
+                break;
+            }
+        }
+
+        wputs("proc id : ");
         fput_uint(now_pcb->id);
-        kshputs("  proc pid : ");
+        wputs("  proc pid : ");
         fput_uint(now_pcb->p_id);
-        kshputs("  proc state : ");
+        wputs("  proc state : ");
 
         // 스케쥴링 정책이 완료되면
 
@@ -129,7 +148,7 @@ uint8_t proc_split(char **args)
         {
         }
 
-        kshputs("\nproc control : ");
+        wputs("\nproc control : ");
 
         for (int i = 0; i < MAX_CONTROL_NUM; i++)
         {
@@ -141,18 +160,18 @@ uint8_t proc_split(char **args)
                 if (now_ctrl.is_file)
                 {
                     fcb_t *new_fcb = now_ctrl.use_file;
-                    kshputs((const char *)new_fcb->alias);
+                    wputs((const char *)new_fcb->alias);
                 }
                 else
                 {
                     dcb_t *now_dcb = now_ctrl.use_dev;
-                    kshputs((const char *)now_dcb->name);
+                    wputs((const char *)now_dcb->name);
                 }
-                kshputs("\n");
+                wputs("\n");
             }
             else
             {
-                kshputs("not control alloc\n");
+                wputs("not control alloc\n");
             }
         }
 
@@ -188,6 +207,20 @@ uint8_t proc_split(char **args)
 
         break;
 
+    // 모든 프로세스 목록 보기
+    case 0xBF779AAD69748141:
+        if (prefix_targs[2] != 0)
+        {
+            kshputs_error("Syntax : proc list\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        // 프로세스 큐에서 있는 프로세스들을 보여주기
+
+        pm_object->PMv1_mem[0];
+
+        break;
     default:
         kshputs_error("Syntax : proc {command} {args}\n");
         ret = COMM_ERR;

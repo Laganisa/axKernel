@@ -3,6 +3,7 @@
 #include "frm/kedt.h"
 #include "global/_io.h"
 #include "global/_meta.h"
+#include "global/_shd.h"
 #include "manage/_wm.h"
 #include "manage/_gm.h"
 
@@ -186,13 +187,16 @@ static uint8_t dev_split(char **args)
 // 사실 잡다한 것들 용도
 static uint8_t sys_split(char **args)
 {
-    uint8_t ret;
+    uint8_t ret = COMM_OK;
     uint64_t hash_check = fnv1a_hash_64(args[0]);
     uint64_t targs[6] = {0};
 
     for (int i = 0; i < 6; i++)
     {
-        targs[i] = str_to_uint(args[i]);
+        if (args[i] != NULL)
+        {
+            targs[i] = str_to_uint(args[i]);
+        }
     }
 
     // 누적 OR 으로 나중에 인자 개수 판별
@@ -207,6 +211,46 @@ static uint8_t sys_split(char **args)
 
     switch (hash_check)
     {
+    // cpu 종료
+    case 0x1A249B1921E2BDEA:
+        if (prefix_targs[2] != 0)
+        {
+            kshputs_error("Syntax : sys off\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        break;
+    // cpu 켜기
+    case 0x08B05807B5566370:
+        if (prefix_targs[2] != 0)
+        {
+            kshputs_error("Syntax : sys on\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        break;
+    // 시스템 종료
+    case 0x8245A9195CEA9C6E:
+        if (args[1] != NULL)
+        {
+            kshputs_error("Syntax : sys shd\n");
+            ret = ARGS_ERR;
+            break;
+        }
+        shutdown();
+        break;
+    // 시스템 재부팅
+    case 0x89ECB41960F6E6F5:
+        if (args[1] != NULL)
+        {
+            kshputs_error("Syntax : sys rbt\n");
+            ret = ARGS_ERR;
+            break;
+        }
+        reboot();
+        break;
     // 에디터 연결
     case 0xC2CE0F18F0367E08:
         if (prefix_targs[2] != 0)

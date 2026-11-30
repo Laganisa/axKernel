@@ -26,6 +26,7 @@
 
 #include "tools/_asm.h" // 어셈블리 함수가 있는 헤더
 #include "tools/_virtio.h"
+#include "tools/_vser.h"
 
 // 내장 커널 펌웨어 헤더
 #include "frm/ksh.h"  // 커널 쉘 헤더
@@ -128,6 +129,7 @@ void kernel_main(void)
     pm_init();
 
     nm_init();
+    vser_init();
 
 /*
     그래픽을 사용하여 부팅 로그를 만들기

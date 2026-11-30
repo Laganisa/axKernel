@@ -391,14 +391,14 @@ pcb_t *mata_exec_file(
     if (hdr->mode == FM_EXEC_MODE_DIRECT)
     {
 
-        pcb_t *proc = pm_create(obj, hdr->entry, parid, argc, argv);
+        pcb_t *proc = pm_create(obj, hdr->entry, parid, file->fid, argc, argv);
         return proc;
     }
 
     if (hdr->mode == FM_EXEC_MODE_IMAGE)
     {
 
-        pcb_t *proc = pm_create(obj, 0, parid, argc, argv);
+        pcb_t *proc = pm_create(obj, 0, parid, file->fid, argc, argv);
 
         if (proc == 0)
         {
