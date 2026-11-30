@@ -445,6 +445,17 @@ uint8_t file_split(char **args, fcb_e *current_dir, uint8_t depth)
         wputs("Disk unmounted\n");
         break;
 
+    // 도움
+    case 0x0A9918CC5FA26ABA:
+        if (targs[3] != 0)
+        {
+            kshputs_error("Syntax : file help\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        break;
+
     default:
         kshputs_error("Syntax : file {command} {args}\n");
         ret = COMM_ERR;
@@ -455,4 +466,3 @@ uint8_t file_split(char **args, fcb_e *current_dir, uint8_t depth)
 }
 
 #pragma endregion
-

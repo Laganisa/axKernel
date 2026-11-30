@@ -15,7 +15,7 @@
 #include "global/_dtb.h"
 
 #include "manage/_mm.h" // 메모리 관리자 헤더
-#include "manage/temp_mm.h"
+#include "manage/_lm.h"
 #include "manage/_pm.h" // 프로세스 관리자 헤더
 #include "manage/_fm.h" // 파일 관리자 헤더
 #include "manage/_nm.h" // 네트워크 관리자 헤더

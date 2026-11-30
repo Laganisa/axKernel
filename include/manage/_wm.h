@@ -51,6 +51,7 @@ typedef struct WMv1_slot
 #define wm_slot ((WMv1_slot *)GM_ADDR_START)
 
 uint16_t wputs(const char *s);
+uint16_t whex(uint64_t value);
 uint16_t wputs_color(const char *s, uint32_t color);
 int32_t wget(char *s, int32_t max_len);
 void wconsole_erase_char(void);

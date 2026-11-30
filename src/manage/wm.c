@@ -235,6 +235,22 @@ uint16_t wputs(const char *s)
     return wm_puts_color(s, 0xFFFFFFFF);
 }
 
+uint16_t whex(uint64_t value)
+{
+    const char *hex = "0123456789ABCDEF";
+    char output[19];
+
+    output[0] = '0';
+    output[1] = 'x';
+    for (int i = 0; i < 16; ++i)
+    {
+        output[i + 2] = hex[(value >> (60 - (i * 4))) & 0xF];
+    }
+    output[18] = '\0';
+
+    return wputs(output);
+}
+
 uint16_t wputs_color(const char *s, uint32_t color)
 {
     return wm_puts_color(s, color);

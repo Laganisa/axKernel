@@ -1,5 +1,8 @@
 #include "frm/ksh.h"
 #include "ksh_internal.h"
+#include "manage/_mm.h"
+#include "manage/_wm.h"
+#include "global/_meta.h"
 
 uint8_t proc_split(char **args)
 {
@@ -56,7 +59,7 @@ uint8_t proc_split(char **args)
         }
 
         // todo 임시로 모드값 2를 줌
-        now_pcb = proc_turn(fm_record, args[3], args[2], 2);
+        now_pcb = proc_turn(fm_record, args[3], args[2], 2, 0, NULL);
 
         // 실행
         if (now_pcb != NULL)
@@ -98,14 +101,14 @@ uint8_t proc_split(char **args)
 
     // 프로세스 정보
     case 0xF5D6A8C57AB94F05:
-        if (prefix_targs[3] != 0)
+        if (prefix_targs[4] != 0)
         {
-            kshputs_error("Syntax : proc info {entry}\n");
+            kshputs_error("Syntax : proc info {entry} {(page level)}\n");
             ret = ARGS_ERR;
             break;
         }
 
-        now_fcb = fm_find(fm_record, args[2]);
+        now_fcb = fm_find(fm_record, args[1]);
 
         if (now_fcb == NULL)
         {
@@ -131,6 +134,13 @@ uint8_t proc_split(char **args)
                 now_pcb = pcb;
                 break;
             }
+        }
+
+        if (now_pcb == NULL)
+        {
+            kshputs_error("process not found\n");
+            ret = COMM_ERR;
+            break;
         }
 
         wputs("proc id : ");
@@ -172,6 +182,33 @@ uint8_t proc_split(char **args)
             else
             {
                 wputs("not control alloc\n");
+            }
+        }
+
+        wputs("\nproc page L0 :\n");
+        if (now_pcb->page_i == NULL)
+        {
+            wputs("page table not allocated\n");
+        }
+        else
+        {
+            uint16_t allocated_entries = 0;
+            for (uint16_t i = 0; i < 512; i++)
+            {
+                page_t *next_level = now_pcb->page_i->pages[i];
+                if (next_level != NULL)
+                {
+                    allocated_entries++;
+                    wputs("L0[");
+                    fput_uint(i);
+                    wputs("] table: ");
+                    whex((uint64_t)next_level);
+                    wputs("\n");
+                }
+            }
+            if (allocated_entries == 0)
+            {
+                wputs("no allocated L0 entries\n");
             }
         }
 
@@ -221,6 +258,18 @@ uint8_t proc_split(char **args)
         pm_object->PMv1_mem[0];
 
         break;
+
+        // 도움
+    case 0x0A9918CC5FA26ABA:
+        if (targs[3] != 0)
+        {
+            kshputs_error("Syntax : proc help\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        break;
+
     default:
         kshputs_error("Syntax : proc {command} {args}\n");
         ret = COMM_ERR;

@@ -3,7 +3,7 @@
 #include "manage/_mm.h"
 #include "global/_debug.h"
 #include "global/_alloc.h"
-#include "manage/temp_mm.h"
+#include "manage/_lm.h"
 
 extern void _proc(pcb_t *); // proc와 연결
 extern dcb_t uart_device;

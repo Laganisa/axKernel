@@ -2,7 +2,7 @@
 #include "manage/_mm.h"
 #include "global/_debug.h"
 #include "tools/_asm.h"
-#include "manage/temp_mm.h"
+#include "manage/_lm.h"
 
 #define TEMP_PROC_PAGE_COUNT ((INITIAL_PROC_SIZE << 10) / TEMP_MM_PAGE_SIZE)
 #define ELF_PF_EXEC 0x1

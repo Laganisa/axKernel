@@ -172,6 +172,17 @@ static uint8_t dev_split(char **args)
 
         break;
 
+    // 도움
+    case 0x0A9918CC5FA26ABA:
+        if (targs[3] != 0)
+        {
+            kshputs_error("Syntax : dev help\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        break;
+
     default:
         kshputs_error("Syntax : dev {command} {args}\n");
         ret = COMM_ERR;
@@ -287,6 +298,16 @@ static uint8_t sys_split(char **args)
         gm_rect(0, 0, 640, 360, 0xFF000000, 0, 0, 640, 360);
         break;
 
+    // 도움
+    case 0x0A9918CC5FA26ABA:
+        if (targs[3] != 0)
+        {
+            kshputs_error("Syntax : sys help\n");
+            ret = ARGS_ERR;
+            break;
+        }
+
+        break;
     default:
         kshputs_error("Syntax : sys {command} {args}\n");
         ret = COMM_ERR;
@@ -393,8 +414,8 @@ check:
     // 메모리
     if (incode == 747 && (con & 0b1))
     {
-        kshputs_error("sorry yet devo\n");
-        // ret = mem_split(command);
+        // kshputs_error("sorry yet devo\n");
+        ret = mem_split(command);
     }
     // 프로세스
     else if (incode == 1673 &&
@@ -423,6 +444,18 @@ check:
     {
         // kshputs_error("sorry yet devo\n");
         ret = sys_split(command);
+    }
+    // 도움
+    else if (incode == 0xC38)
+    {
+        wputs("\naxKernel shell help:\n");
+        wputs("mem  {cmd} \n");
+        wputs("proc {cmd} \n");
+        wputs("file {cmd} \n");
+        wputs("dev  {cmd} \n");
+        wputs("sys  {cmd} \n\n");
+
+        ret = COMM_OK;
     }
 
     // ret에 맞는 처리

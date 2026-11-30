@@ -1,5 +1,5 @@
-#ifndef __KERNEL_TEMP_MM_H__
-#define __KERNEL_TEMP_MM_H__
+#ifndef __KERNEL_LM_H__
+#define __KERNEL_LM_H__
 
 #include "manage/_mm.h"
 #include "manage/_pm.h"
