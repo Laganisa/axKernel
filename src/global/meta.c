@@ -73,7 +73,7 @@ pcb_t *proc_turn(
 
             // ELF 이미지와 FM 헤더를 함께 저장
             uint32_t total_size = (uint32_t)(sizeof(fm_exec_hdr_t) + bridge_size);
-            dump("total size", total_size);
+            // dump("total size", total_size);
             fcb_t *fil = fm_create(reco, name, total_size, 0);
 
             new_hdr.image_size = bridge_size;
@@ -89,7 +89,7 @@ pcb_t *proc_turn(
 
             // ELF 이미지와 FM 헤더를 함께 저장
             uint32_t total_size = (uint32_t)(sizeof(fm_exec_hdr_t) + compiler_size);
-            dump("total size", total_size);
+            // dump("total size", total_size);
             fcb_t *fil = fm_create(reco, name, total_size, 0);
 
             new_hdr.image_size = compiler_size;
@@ -163,12 +163,12 @@ static pcb_t *elf_load_image(
     uint32_t image_size)
 {
     /*
-    dump("proc", (uint64_t)proc);
-    dump("image", (uint64_t)image);
-    dump("image_size", (uint64_t)image_size);
-    */
+        enter("elf_load_image");
 
-    // enter("elf_load_image");
+        dump("proc", (uint64_t)proc);
+        dump("image", (uint64_t)image);
+        dump("image_size", (uint64_t)image_size);
+    */
 
     elf_ehdr_t *ehdr = (elf_ehdr_t *)image;
 

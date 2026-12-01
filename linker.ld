@@ -63,11 +63,11 @@ SECTIONS
     }
 
     __kernel_stack_end = .;
-    __kernel_heap_start = ALIGN(16, .);
+    __kernel_heap_start = ALIGN(., 16);
     . = __kernel_heap_start + 0x80000;
     __kernel_heap_end = .;
 
-    __user_proc_start = ALIGN(4096, .);
+    __user_proc_start = ALIGN(., 4096);
     __user_proc_end = __user_proc_start + 0x10000000;
     __user_file_start = __user_proc_end;
     __user_file_end = __user_file_start + 0x88755000;

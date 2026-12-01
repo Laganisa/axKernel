@@ -122,10 +122,24 @@ uint8_t temp_mmu_prepare_user(
     uint64_t size,
     const uint8_t *page_flags)
 {
+    /*
+        enter("temp_mmu_prepare_user");
 
-    // enter("temp_mmu_prepare_user");
+        dump("proc", (uint64_t)proc);
+        dump("software_root", (uint64_t)software_root);
+        dump("phys_base", phys_base);
+        dump("user_base", user_base);
+        dump("size", size);
+        dump("page_flags", (uint64_t)page_flags);
 
-    // dump("user_base", user_base);
+        dump("temp_mmu_ready", temp_mmu_ready);
+        dump("proc_id", proc->id);
+        dump("phys_align", phys_base & (TEMP_MM_PAGE_SIZE - 1));
+        dump("user_align", user_base & (TEMP_MM_PAGE_SIZE - 1));
+        dump("size_align", size & (TEMP_MM_PAGE_SIZE - 1));
+        dump("l2_offset", user_base & (TEMP_MMU_L2_SIZE - 1));
+        dump("l2_size", TEMP_MMU_L2_SIZE);
+    */
 
     if (!temp_mmu_ready || proc == NULL || software_root == NULL ||
         page_flags == NULL || proc->id == 0 ||
