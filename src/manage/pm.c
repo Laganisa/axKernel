@@ -214,12 +214,101 @@ pcb_t *creat_proc(PMv1_object *obj, void *task, uint8_t parid)
 }
 */
 
+static void pm_page_free_children(page_t *page)
+{
+    if (page == NULL || page->is_leaf)
+    {
+        return;
+    }
+
+    for (uint16_t i = 0; i < 512; i++)
+    {
+        page_t *child = page->pages[i];
+        if (child != NULL)
+        {
+            pm_page_free_children(child);
+            heap_free(child);
+            page->pages[i] = NULL;
+        }
+    }
+}
+
+static void pm_remove_queued_proc(queue *proc_queue, uint8_t id)
+{
+    uint8_t pending[MAX_PCB_SIZE];
+    uint32_t count = 0;
+
+    while (!proc_queue->empty(proc_queue) && count < MAX_PCB_SIZE)
+    {
+        uint8_t queued_id = proc_queue->pop(proc_queue);
+        if (queued_id != id)
+        {
+            pending[count++] = queued_id;
+        }
+    }
+
+    queue_init(proc_queue, proc_queue->buffer, proc_queue->size);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        proc_queue->push(proc_queue, pending[i]);
+    }
+}
+
 // 프로세스 삭제 함수
 pcb_t *pm_delete(
     PMv1_object *obj,
     uint64_t entry,
     uint8_t parid)
 {
+    if (obj == NULL)
+    {
+        return NULL;
+    }
+
+    pcb_t *proc = NULL;
+    uint16_t proc_slot = 0;
+    for (uint16_t i = 0; i < MAX_PCB_SIZE; i++)
+    {
+        pcb_t *candidate = &obj->PMv1_mem[i];
+        if (obj->is_alloc[i] != 0 &&
+            candidate->id != 0 &&
+            candidate->regs.elr_el1 == entry &&
+            candidate->p_id == parid)
+        {
+            proc = candidate;
+            proc_slot = i;
+            break;
+        }
+    }
+
+    if (proc == NULL)
+    {
+        return NULL;
+    }
+
+    if (proc == get_current_proc_addr())
+    {
+        log("Cannot delete the running process");
+        return NULL;
+    }
+
+    pm_remove_queued_proc(&obj->lowqueue, proc->id);
+    pm_remove_queued_proc(&obj->highqueue, proc->id);
+
+    if (proc->page_i != NULL)
+    {
+        pm_page_free_children(proc->page_i);
+        heap_free(proc->page_i);
+        proc->page_i = NULL;
+    }
+
+    mm_free(&mm_stack, &mm_substack, proc->mm_addr);
+    obj->proto_arr[proc->id].rule = 0;
+    obj->proto_arr[proc->id].addr = NULL;
+    obj->is_alloc[proc_slot] = 0;
+    proc->state = PROC_STOP;
+
+    return proc;
 }
 
 // TODO:
