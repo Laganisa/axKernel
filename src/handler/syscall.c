@@ -176,6 +176,8 @@ static uint64_t read_call(
     size_t count = (size_t)arg3;
     uint32_t offset = (uint32_t)arg4;
 
+    dump("ccccc", offset);
+
     if (count == 0)
     {
 
@@ -215,8 +217,8 @@ static uint64_t read_call(
     {
         if (count > (size_t)(uint32_t)-1)
         {
-            exit("sys_read");
-            log("!");
+            // exit("sys_read");
+            // log("!");
             return (uint64_t)-1;
         }
 
@@ -232,12 +234,17 @@ static uint64_t read_call(
             (uint32_t)count,
             offset);
 
+        for_dump("abb", buf, 10);
+
+        dump("ccnt", count);
+        dump("a", offset);
+
         if (read_bytes > 0)
         {
             current_proc->control[fd].file_offset += read_bytes;
         }
 
-        exit("sys_read");
+        // exit("sys_read");
         return read_bytes;
     }
 }

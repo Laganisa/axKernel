@@ -297,6 +297,11 @@ static uint8_t sys_split(char **args)
         // 정리하기
         gm_rect(0, 0, 640, 360, 0xFF000000, 0, 0, 640, 360);
         break;
+    // 컴파일러 연결
+    case 0x5268BE7C8B23D3E1:
+
+        // 컴파일러 만들기
+        break;
 
     // 도움
     case 0x0A9918CC5FA26ABA:

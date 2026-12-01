@@ -289,107 +289,109 @@ void kedt(fcb_t *file)
                 // 파일에 넣어주기
                 else
                 {
-                    uint32_t line_len = 0;
-                    uint32_t line_bytes = 0;
-                    uint8_t has_newline = FALSE;
-                    uint32_t original_file_len = file->lens;
-                    if (edt_offset < file->lens)
                     {
-                        uint32_t probe_len = file->lens - edt_offset;
-                        if (probe_len > 65)
+                        uint32_t line_len = 0;
+                        uint32_t line_bytes = 0;
+                        uint8_t has_newline = FALSE;
+                        uint32_t original_file_len = file->lens;
+                        if (edt_offset < file->lens)
                         {
-                            probe_len = 65;
-                        }
-                        uint32_t ret = fm_read(
-                            fm_record,
-                            file,
-                            file_buf,
-                            probe_len,
-                            edt_offset);
-                        line_len = ret > 64 ? 64 : ret;
-                        line_bytes = line_len;
-                        for (uint32_t i = 0; i < ret && i <= 64; ++i)
-                        {
-                            if (file_buf[i] == '\n')
+                            uint32_t probe_len = file->lens - edt_offset;
+                            if (probe_len > 65)
                             {
-                                line_len = i;
-                                line_bytes = i + 1;
-                                has_newline = TRUE;
-                                break;
+                                probe_len = 65;
+                            }
+                            uint32_t ret = fm_read(
+                                fm_record,
+                                file,
+                                file_buf,
+                                probe_len,
+                                edt_offset);
+                            line_len = ret > 64 ? 64 : ret;
+                            line_bytes = line_len;
+                            for (uint32_t i = 0; i < ret && i <= 64; ++i)
+                            {
+                                if (file_buf[i] == '\n')
+                                {
+                                    line_len = i;
+                                    line_bytes = i + 1;
+                                    has_newline = TRUE;
+                                    break;
+                                }
+                            }
+                            if (line_len > 0 && file_buf[line_len - 1] == '\r')
+                            {
+                                --line_len;
                             }
                         }
-                        if (line_len > 0 && file_buf[line_len - 1] == '\r')
-                        {
-                            --line_len;
-                        }
-                    }
 
-                    uint32_t input_len = strlen(prompt);
-                    uint8_t write_ok = TRUE;
-                    if (line_len == 0)
-                    {
-                        if (edt_offset == original_file_len && input_len != 0 &&
-                            fm_write(
-                                fm_record,
-                                file,
-                                prompt,
-                                input_len,
-                                edt_offset) != input_len)
+                        uint32_t input_len = strlen(prompt);
+                        uint8_t write_ok = TRUE;
+                        if (line_len == 0)
                         {
-                            write_ok = FALSE;
-                            puts((const int8_t *)"Editor line write failed\n");
+                            if (edt_offset == original_file_len && input_len != 0 &&
+                                fm_write(
+                                    fm_record,
+                                    file,
+                                    prompt,
+                                    input_len,
+                                    edt_offset) != input_len)
+                            {
+                                write_ok = FALSE;
+                                puts((const int8_t *)"Editor line write failed\n");
+                            }
                         }
-                    }
-                    else
-                    {
-                        if (input_len > line_len)
+                        else
                         {
-                            input_len = line_len;
+                            if (input_len > line_len)
+                            {
+                                input_len = line_len;
+                            }
+
+                            char write_buf[64];
+                            for (uint32_t i = 0; i < line_len; ++i)
+                            {
+                                write_buf[i] = i < input_len ? prompt[i] : ' ';
+                            }
+                            if (fm_write(
+                                    fm_record,
+                                    file,
+                                    write_buf,
+                                    line_len,
+                                    edt_offset) != line_len)
+                            {
+                                write_ok = FALSE;
+                                puts((const int8_t *)"Editor line write failed\n");
+                            }
                         }
 
-                        char write_buf[64];
-                        for (uint32_t i = 0; i < line_len; ++i)
+                        uint8_t append_newline =
+                            write_ok &&
+                            !has_newline &&
+                            edt_offset + line_bytes == original_file_len;
+                        if (append_newline)
                         {
-                            write_buf[i] = i < input_len ? prompt[i] : ' ';
+                            char newline = '\n';
+                            if (fm_write(
+                                    fm_record,
+                                    file,
+                                    &newline,
+                                    1,
+                                    file->lens) != 1)
+                            {
+                                puts((const int8_t *)"Editor line write failed\n");
+                            }
                         }
-                        if (fm_write(
-                                fm_record,
-                                file,
-                                write_buf,
-                                line_len,
-                                edt_offset) != line_len)
-                        {
-                            write_ok = FALSE;
-                            puts((const int8_t *)"Editor line write failed\n");
-                        }
-                    }
 
-                    uint8_t append_newline =
-                        write_ok &&
-                        !has_newline &&
-                        edt_offset + line_bytes == original_file_len;
-                    if (append_newline)
-                    {
-                        char newline = '\n';
-                        if (fm_write(
-                                fm_record,
-                                file,
-                                &newline,
-                                1,
-                                file->lens) != 1)
+                        if (now_line >= 40)
                         {
-                            puts((const int8_t *)"Editor line write failed\n");
+                            ++now_page;
+                            now_line = 1;
                         }
-                    }
-
-                    if (now_line >= 40)
-                    {
-                        ++now_page;
-                        now_line = 1;
-                    }
-                    else
-                    {
-                        ++now_line;
+                        else
+                        {
+                            ++now_line;
+                        }
                     }
 
                     gm_rect(72, 329, 56, 7, 0xFF000000,
