@@ -72,7 +72,9 @@ pcb_t *pm_create(
     uint64_t argc,
     const char *const argv[])
 {
+    // 유효하지 않은 프로세스 시작 인수입니다.
     uint64_t strings_size = 0;
+
     if ((entry != 0 && argc != 0) ||
         (entry == 0 &&
          !pm_user_stack_size(argc, argv, &strings_size)))

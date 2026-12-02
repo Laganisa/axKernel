@@ -95,6 +95,23 @@ void pm_awake(PMv1_object *obj, uint8_t cmd, pcb_t *proc)
     }
 }
 
+uint8_t pm_terminate(PMv1_object *obj, pcb_t *proc)
+{
+    if (obj == NULL || proc == NULL || proc->id == 0)
+    {
+        return FALSE;
+    }
+
+    uint8_t id = proc->id;
+    if (&obj->PMv1_mem[id] != proc || obj->is_alloc[id - 1] == 0)
+    {
+        return FALSE;
+    }
+
+    proc->state = PROC_STOP;
+    return TRUE;
+}
+
 /*
     proc to proc 전송 함수
     cmd = 0 : 메시지 전송 함수

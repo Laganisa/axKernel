@@ -342,11 +342,44 @@ uint32_t fm_write(
     uint32_t offset)
 {
 
+    /*
     if (reco == NULL || file == NULL || !file->is_alloc ||
         (buf == NULL && size != 0) || size == 0 ||
         size > (uint32_t)-1 - offset)
     {
         log("fm_write err");
+        return 0;
+    }
+    */
+
+    if (reco == NULL)
+    {
+        dump("fm_write reco is NULL", (uint64_t)(uintptr_t)reco);
+        return 0;
+    }
+    if (file == NULL)
+    {
+        dump("fm_write file is NULL", (uint64_t)(uintptr_t)file);
+        return 0;
+    }
+    if (!file->is_alloc)
+    {
+        dump("fm_write file not alloc", (uint64_t)file->is_alloc);
+        return 0;
+    }
+    if (buf == NULL && size != 0)
+    {
+        dump("fm_write buf NULL with size", (uint64_t)size);
+        return 0;
+    }
+    if (size == 0)
+    {
+        dump("fm_write size is 0", (uint64_t)size);
+        return 0;
+    }
+    if (size > (uint32_t)-1 - offset)
+    {
+        dump("fm_write offset+size overflow", (uint64_t)offset + (uint64_t)size);
         return 0;
     }
 

@@ -85,6 +85,7 @@ pcb_t *proc_turn(
         }
         if (entry_point == (void *)_task_compiler_start)
         {
+            log("this ???");
             uint64_t compiler_size = *((uint64_t *)_task_compiler_size);
 
             // ELF 이미지와 FM 헤더를 함께 저장
@@ -390,14 +391,12 @@ pcb_t *mata_exec_file(
 
     if (hdr->mode == FM_EXEC_MODE_DIRECT)
     {
-
         pcb_t *proc = pm_create(obj, hdr->entry, parid, file->fid, argc, argv);
         return proc;
     }
 
     if (hdr->mode == FM_EXEC_MODE_IMAGE)
     {
-
         pcb_t *proc = pm_create(obj, 0, parid, file->fid, argc, argv);
 
         if (proc == 0)

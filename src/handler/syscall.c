@@ -1,4 +1,5 @@
 #include "_types.h"
+#include "_defs.h"
 #include "global/_io.h"
 #include "handler/_sync.h"
 #include "handler/_syscall.h"
@@ -31,31 +32,27 @@ static uint64_t exit_call(
 {
     enter("sys_exit");
 
-    full_stop();
-
     // arg1: exit code
     // ! 아직은 그 인자에 대하여 사용하지 않음
+    pcb_t *current = get_current_proc_addr();
+    if (!pm_terminate(pm_object, current))
     {
-        pcb_t *current = get_current_proc_addr();
-        pcb_t *next;
-
-        pm_awake(pm_object, 1, current);
-        next = pm_run(pm_object);
-
-        // 다음 값이 무었인지 확인하기
-        dump("next", (uint64_t)(uintptr_t)next);
-
-        current_proc = next;
-
-        if (next != 0)
-        {
-            _proc(next);
-        }
-
-        // 대기 함수 이거 나중에 바꿔야지
-        while (1)
-            ;
+        log("Cannot terminate the current process");
+        full_stop();
     }
+
+    pcb_t *next = pm_run(pm_object);
+    if (next == current ||
+        next->state == PROC_STOP ||
+        next->state == PROC_ZOMB)
+    {
+        full_stop();
+    }
+
+    current_proc = next;
+    _proc(next);
+
+    full_stop();
     return 0;
 }
 
@@ -176,8 +173,6 @@ static uint64_t read_call(
     size_t count = (size_t)arg3;
     uint32_t offset = (uint32_t)arg4;
 
-    dump("ccccc", offset);
-
     if (count == 0)
     {
 
@@ -233,11 +228,6 @@ static uint64_t read_call(
             buf,
             (uint32_t)count,
             offset);
-
-        for_dump("abb", buf, 10);
-
-        dump("ccnt", count);
-        dump("a", offset);
 
         if (read_bytes > 0)
         {

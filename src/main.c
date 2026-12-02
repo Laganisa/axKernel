@@ -87,7 +87,7 @@ void devo_main(void)
     puts("devo main\n");
 }
 
-#define B_MAIN_FLAG 4
+#define B_MAIN_FLAG 6
 
 uint8_t global_dsk_mut;
 
@@ -165,6 +165,7 @@ void kernel_main(void)
         current_proc = proc1;
         _proc(proc1);
     }
+    // 이젠 내장 쉘을 사용함
     else if (B_MAIN_FLAG == 2)
     {
 
@@ -184,9 +185,11 @@ void kernel_main(void)
         proc_dump("shell proc", shell_proc);
 
         current_proc = shell_proc;
-        log("1");
+
         _proc(shell_proc);
     }
+    // 이젠 내장 브릿지를 사용함
+    // 하지만 남겨두기
     else if (B_MAIN_FLAG == 3)
     {
         // 브릿지 테스트 로직
@@ -199,6 +202,7 @@ void kernel_main(void)
         current_proc = brdge_proc;
         _proc(brdge_proc);
     }
+    // 컴파일러는 이제 직접 실행되지 않음
     else if (B_MAIN_FLAG == 4)
     {
         // 컴파일러 테스트 로직
@@ -220,6 +224,7 @@ void kernel_main(void)
         current_proc = compil_proc;
         _proc(compil_proc);
     }
+    // ipc는 추후 검증이 더 필요함
     else if (B_MAIN_FLAG == 5)
     {
         // ipc 테스트 로직
@@ -245,6 +250,7 @@ void kernel_main(void)
 
         _proc(bridge_proc);
     }
+    // 이 분기를 많이 사용할 것임
     else if (B_MAIN_FLAG == 6)
     {
         pcb_t *proc1 = proc_turn(

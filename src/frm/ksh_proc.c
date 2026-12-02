@@ -96,6 +96,7 @@ uint8_t proc_split(char **args)
         }
 
         // todo 프로세스 삭제 로직
+        pm_delete(pm_object, now_fcb->fid, 0);
 
         break;
 

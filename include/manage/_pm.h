@@ -116,6 +116,10 @@ pcb_t *pm_create(
 uint8_t pm_qaddr(PMv1_object *queue, uint8_t type, uint8_t cmd, uint8_t val);
 pcb_t *pm_run(PMv1_object *obj);
 void pm_awake(PMv1_object *obj, uint8_t cmd, pcb_t *proc);
+
+// 나중에 제거할 거
+uint8_t pm_terminate(PMv1_object *obj, pcb_t *proc);
+
 pcb_t *pm_delete(
     PMv1_object *obj,
     uint64_t entry,

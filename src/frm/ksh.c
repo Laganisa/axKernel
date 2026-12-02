@@ -298,9 +298,39 @@ static uint8_t sys_split(char **args)
         gm_rect(0, 0, 640, 360, 0xFF000000, 0, 0, 640, 360);
         break;
     // 컴파일러 연결
-    case 0x5268BE7C8B23D3E1:
+    case 0x08A24D07B54A1363:
+        if (prefix_targs[2] != 0)
+        {
+            kshputs_error("Syntax : sys cc {name/path}\n");
+            ret = ARGS_ERR;
+            break;
+        }
 
-        // 컴파일러 만들기
+        extern uint8_t _task_compiler_start[];
+
+        // 컴파일러 만들기 프로세스로 띄우기
+        pcb_t *compil_proc = proc_turn(
+            fm_record,
+            "compil.bin",
+            _task_compiler_start,
+            1,
+            1,
+            args[1]);
+
+        if (compil_proc == NULL)
+        {
+            kshputs_error("compiler process creation failed\n");
+            ret = UNKNOW_ERR;
+
+            // 프로세스 지우기
+            break;
+        }
+
+        // 프로세스 정보 출력
+        proc_dump("cc", compil_proc);
+
+        pm_awake(pm_object, 0, compil_proc);
+
         break;
 
     // 도움
