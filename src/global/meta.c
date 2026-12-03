@@ -493,7 +493,7 @@ pcb_t *schedule_proc(pcb_t *proc)
     // 다음 프로세스를 큐에서 꺼냄
     pcb_t *next = pm_run(pm_object);
 
-    proc_dump("next", next);
+    // proc_dump("next", next);
 
     // ! 수정하기
     // 다른 프로세스를 꺼내는 상황

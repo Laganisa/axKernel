@@ -39,7 +39,7 @@ uint8_t proc_split(char **args)
     // 프로세스 생성 및 실행
     case 0xF5A2F5190CAEA09C:
 
-        // 엔트리 인자를 주는 것이 맞나?
+        // 생성할 프로세스의 이름은 엔트리라 하자
         if (prefix_targs[3] != 0)
         {
             kshputs_error("Syntax : proc crt {entry}\n");
@@ -67,7 +67,6 @@ uint8_t proc_split(char **args)
         // 프로세스 생성 시 인자를 전달 해야한다면 else 경로
         if (1)
         {
-            // todo 임시로 모드값 2를 줌
             now_pcb = proc_turn(fm_record, args[1], NULL, 0, NULL, 2);
         }
         else
@@ -254,7 +253,6 @@ uint8_t proc_split(char **args)
             break;
         }
 
-        // todo  권한이 있는지 확인 실행 권한이 있어야 함
         now_fcb = fm_find(fm_record, args[2]);
 
         if (now_fcb == NULL)
@@ -264,6 +262,7 @@ uint8_t proc_split(char **args)
             break;
         }
 
+        // todo 권한 확인 로직 작성 필요
         if (now_fcb->auth == 1)
         {
             kshputs_error("Syntax : proc crt {entry} {proc name}\n");
@@ -285,9 +284,6 @@ uint8_t proc_split(char **args)
         }
 
         // 프로세스 큐에서 있는 프로세스들을 보여주기
-
-        pm_object->PMv1_mem[0];
-
         break;
 
         // 도움
