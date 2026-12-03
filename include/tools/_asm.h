@@ -57,11 +57,14 @@ static inline void proc_exit(void)
 
 #pragma region not_asm
 
-static inline void memcpy(uint8_t *dst, uint8_t *src, uint32_t size)
+static inline void memcpy(void *dst, const void *src, uint32_t size)
 {
+    uint8_t *dst_bytes = (uint8_t *)dst;
+    const uint8_t *src_bytes = (const uint8_t *)src;
+
     for (uint32_t i = 0; i < size; i++)
     {
-        dst[i] = src[i];
+        dst_bytes[i] = src_bytes[i];
     }
 }
 
