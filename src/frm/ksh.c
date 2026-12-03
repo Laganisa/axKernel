@@ -308,14 +308,18 @@ static uint8_t sys_split(char **args)
 
         extern uint8_t _task_compiler_start[];
 
+        dump("args[1]", (uint64_t)args[1]);
+        dump("*args[1]", (uint64_t)*args[1]);
+
         // 컴파일러 만들기 프로세스로 띄우기
+        const char *compiler_argv[] = {"compil.bin", args[1]};
         pcb_t *compil_proc = proc_turn(
             fm_record,
             "compil.bin",
             _task_compiler_start,
-            1,
-            1,
-            args[1]);
+            2,
+            compiler_argv,
+            1);
 
         if (compil_proc == NULL)
         {

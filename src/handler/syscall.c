@@ -132,6 +132,10 @@ static uint64_t write_call(
 {
     // enter("sys_write");
 
+    dump("wt arg1", arg1);
+    dump("wt arg2", arg2);
+    dump("wt arg3", arg3);
+
     int fd = (int)arg1;
     void *buf = (void *)arg2;
     uint32_t len = (uint32_t)arg3;
@@ -250,10 +254,10 @@ static uint64_t open_call(
     uint64_t arg4,
     uint64_t arg5)
 {
-    /*
-    dump("arg1", arg1);
-    dump("arg2", arg2);
-    */
+    enter("sys_open");
+
+    dump("op arg1", arg1);
+    dump("op arg2", arg2);
 
     // 어디를 어떻게 열지
     char *path = (char *)arg1;
@@ -298,11 +302,21 @@ static uint64_t open_call(
     // File
     else
     {
+
+        for (int i = 0; i < 32; i++)
+        {
+            dump("path char", (uint8_t)path[i]);
+
+            if (path[i] == '\0')
+                break;
+        }
+
         fcb_t *fil = fm_find(fm_record, path);
 
         if (fil == NULL)
         {
             current_proc->control[now_fd].is_ctrl_alloc = 0;
+            log("file not found");
             return -1;
         }
 

@@ -47,9 +47,9 @@ pcb_t *proc_turn(
     FMv3_record *reco,
     int8_t *name,
     void *entry_point,
-    uint8_t mod,
     uint64_t argc,
-    const char *const argv[]);
+    const char *const argv[],
+    uint8_t mod);
 pcb_t *schedule_proc(pcb_t *proc);
 pcb_t *mata_exec_file(
     FMv3_record *reco,

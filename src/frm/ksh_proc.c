@@ -59,7 +59,7 @@ uint8_t proc_split(char **args)
         }
 
         // todo 임시로 모드값 2를 줌
-        now_pcb = proc_turn(fm_record, args[3], args[2], 2, 0, NULL);
+        now_pcb = proc_turn(fm_record, args[3], args[2], 0, NULL, 2);
 
         // 실행
         if (now_pcb != NULL)

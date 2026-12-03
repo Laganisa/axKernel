@@ -150,9 +150,9 @@ void kernel_main(void)
     {
         // 프로세스 전환 테스트 로직
 
-        pcb_t *proc1 = proc_turn(fm_record, "INFA.BIN", task_inf_A, 0, 0, NULL);
+        pcb_t *proc1 = proc_turn(fm_record, "INFA.BIN", task_inf_A, 0, NULL, 0);
 
-        pcb_t *proc2 = proc_turn(fm_record, "INFB.BIN", task_inf_B, 0, 0, NULL);
+        pcb_t *proc2 = proc_turn(fm_record, "INFB.BIN", task_inf_B, 0, NULL, 0);
         pm_awake(pm_object, 0, proc2);
 
         proc_dump("proc1", proc1);
@@ -170,15 +170,16 @@ void kernel_main(void)
     {
 
         char *data = "int main(){ return 0 }";
+        const char *shell_argv[] = {"shel.bin", data};
 
         // 쉘 테스트 로직
         pcb_t *shell_proc = proc_turn(
             fm_record,
             "shel.bin",
             _task_shell_start,
-            1,
-            data,
-            NULL);
+            2,
+            shell_argv,
+            1);
 
         pm_awake(pm_object, 0, shell_proc);
 
@@ -194,7 +195,7 @@ void kernel_main(void)
     {
         // 브릿지 테스트 로직
 
-        pcb_t *brdge_proc = proc_turn(fm_record, "brdge.bin", _task_bridge_start, 1, 0, NULL);
+        pcb_t *brdge_proc = proc_turn(fm_record, "brdge.bin", _task_bridge_start, 0, NULL, 1);
         pm_awake(pm_object, 0, brdge_proc);
 
         proc_dump("brdge proc", brdge_proc);
@@ -211,9 +212,9 @@ void kernel_main(void)
             fm_record,
             "compil.bin",
             _task_compiler_start,
-            1,
             0,
-            NULL);
+            NULL,
+            1);
 
         pm_awake(pm_object, 0, compil_proc);
 
@@ -233,10 +234,10 @@ void kernel_main(void)
             쉘이랑 브릿지 2개를 띄워서 테스트
         */
 
-        pcb_t *shell_proc = proc_turn(fm_record, "shel.bin", _task_shell_start, 1, 0, NULL);
+        pcb_t *shell_proc = proc_turn(fm_record, "shel.bin", _task_shell_start, 0, NULL, 1);
         pm_awake(pm_object, 0, shell_proc);
 
-        pcb_t *bridge_proc = proc_turn(fm_record, "bridge.bin", _task_bridge_start, 1, 0, NULL);
+        pcb_t *bridge_proc = proc_turn(fm_record, "bridge.bin", _task_bridge_start, 0, NULL, 1);
 
         // pcb_t *bridge_proc = proc_turn(fm_record, "bridge.bin", _task_bridge_start, 1);
         // pm_awake(pm_object, 0, bridge_proc);
@@ -257,8 +258,8 @@ void kernel_main(void)
             fm_record, "kshell",
             kshell,
             0,
-            0,
-            NULL);
+            NULL,
+            0);
 
         proc_dump("proc1", proc1);
 
