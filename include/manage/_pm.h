@@ -122,8 +122,9 @@ uint8_t pm_terminate(PMv1_object *obj, pcb_t *proc);
 
 pcb_t *pm_delete(
     PMv1_object *obj,
-    uint64_t entry,
+    uint16_t fid,
     uint8_t parid);
+pcb_t *pm_delete_proc(PMv1_object *obj, pcb_t *proc);
 
 void ptp(
     PMv1_object *obj,

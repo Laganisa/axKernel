@@ -85,12 +85,12 @@ pcb_t *pm_create(
 
     int16_t id = -1;
 
-    for (int i = 0; i < MAX_PCB_SIZE; i++)
+    for (int i = 0; i < MAX_PCB_SIZE - 1; i++)
     {
         if (obj->is_alloc[i] == 0)
         {
             obj->is_alloc[i] = 1;
-            id = i;
+            id = i + 1;
             break;
         }
     }
@@ -100,7 +100,6 @@ pcb_t *pm_create(
         return NULL;
     }
 
-    id = (uint8_t)id + 1;
     pcb_t *new_proc = &(obj->PMv1_mem[id]);
 
     // 프로세스 상태
@@ -257,33 +256,29 @@ static void pm_remove_queued_proc(queue *proc_queue, uint8_t id)
 }
 
 // 프로세스 삭제 함수
-pcb_t *pm_delete(
-    PMv1_object *obj,
-    uint64_t entry,
-    uint8_t parid)
+pcb_t *pm_delete_proc(PMv1_object *obj, pcb_t *proc)
 {
-    if (obj == NULL)
+    if (obj == NULL || proc == NULL)
     {
         return NULL;
     }
 
-    pcb_t *proc = NULL;
-    uint16_t proc_slot = 0;
-    for (uint16_t i = 0; i < MAX_PCB_SIZE; i++)
+    uint16_t proc_slot = MAX_PCB_SIZE - 1;
+    for (uint16_t slot = 0; slot < MAX_PCB_SIZE - 1; slot++)
     {
-        pcb_t *candidate = &obj->PMv1_mem[i];
-        if (obj->is_alloc[i] != 0 &&
-            candidate->id != 0 &&
-            candidate->regs.elr_el1 == entry &&
-            candidate->p_id == parid)
+        uint8_t id = (uint8_t)(slot + 1);
+        if (&obj->PMv1_mem[id] == proc)
         {
-            proc = candidate;
-            proc_slot = i;
+            if (obj->is_alloc[slot] == 0 || proc->id != id)
+            {
+                return NULL;
+            }
+            proc_slot = slot;
             break;
         }
     }
 
-    if (proc == NULL)
+    if (proc_slot == MAX_PCB_SIZE - 1)
     {
         return NULL;
     }
@@ -311,6 +306,43 @@ pcb_t *pm_delete(
     proc->state = PROC_STOP;
 
     return proc;
+}
+
+pcb_t *pm_delete(
+    PMv1_object *obj,
+    uint16_t fid,
+    uint8_t parid)
+{
+    if (obj == NULL)
+    {
+        return NULL;
+    }
+
+    uint8_t found_running_proc = FALSE;
+    for (uint16_t slot = 0; slot < MAX_PCB_SIZE - 1; slot++)
+    {
+        uint8_t id = (uint8_t)(slot + 1);
+        pcb_t *candidate = &obj->PMv1_mem[id];
+        if (obj->is_alloc[slot] != 0 &&
+            candidate->id == id &&
+            candidate->fid == fid &&
+            candidate->p_id == parid)
+        {
+            if (candidate == get_current_proc_addr())
+            {
+                found_running_proc = TRUE;
+                continue;
+            }
+            return pm_delete_proc(obj, candidate);
+        }
+    }
+
+    if (found_running_proc)
+    {
+        log("Cannot delete the running process");
+    }
+
+    return NULL;
 }
 
 // TODO:

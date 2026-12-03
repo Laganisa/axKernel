@@ -11,13 +11,16 @@ uint8_t proc_split(char **args)
         return 0;
     */
 
-    uint8_t ret;
+    uint8_t ret = COMM_OK;
     uint64_t hash_check = fnv1a_hash_64(args[0]);
     uint64_t targs[6] = {0};
 
     for (int i = 0; i < 6; i++)
     {
-        targs[i] = str_to_uint(args[i]);
+        if (args[i] != NULL)
+        {
+            targs[i] = str_to_uint(args[i]);
+        }
     }
 
     // 누적 OR 으로 나중에 인자 개수 판별
@@ -35,13 +38,16 @@ uint8_t proc_split(char **args)
     {
     // 프로세스 생성 및 실행
     case 0xF5A2F5190CAEA09C:
+
+        // 엔트리 인자를 주는 것이 맞나?
         if (prefix_targs[3] != 0)
         {
-            kshputs_error("Syntax : proc crt {entry} {proc name}\n");
+            kshputs_error("Syntax : proc crt {entry}\n");
             ret = ARGS_ERR;
             break;
         }
-        now_fcb = fm_find(fm_record, args[2]);
+
+        now_fcb = fm_find(fm_record, args[1]);
 
         if (now_fcb == NULL)
         {
@@ -53,20 +59,36 @@ uint8_t proc_split(char **args)
         // todo 파일의 실행 권한을 확인한다음 실행하기
         if (now_fcb->auth == 1)
         {
-            kshputs_error("Syntax : proc crt {entry} {proc name}\n");
+            kshputs_error("Syntax : proc crt {file name}\n");
             ret = ARGS_ERR;
             break;
         }
 
-        // todo 임시로 모드값 2를 줌
-        now_pcb = proc_turn(fm_record, args[3], args[2], 0, NULL, 2);
+        // 프로세스 생성 시 인자를 전달 해야한다면 else 경로
+        if (1)
+        {
+            // todo 임시로 모드값 2를 줌
+            now_pcb = proc_turn(fm_record, args[1], NULL, 0, NULL, 2);
+        }
+        else
+        {
+            now_pcb = proc_turn(fm_record, args[1], NULL, 0, NULL, 2);
+        }
 
-        // 실행
-        if (now_pcb != NULL)
+        // NULL이 아니라면 실행
+        if (now_pcb == NULL)
+        {
+            kshputs_error("process creation failed\n");
+            ret = UNKNOW_ERR;
+            break;
+        }
+        else
         {
             pm_awake(pm_object, 0, now_pcb);
         }
 
+        ret = COMM_OK;
+        log("proc crt done");
         break;
 
     // 프로세스 삭제
@@ -78,7 +100,7 @@ uint8_t proc_split(char **args)
             break;
         }
 
-        now_fcb = fm_find(fm_record, args[2]);
+        now_fcb = fm_find(fm_record, args[1]);
 
         if (now_fcb == NULL)
         {
@@ -96,8 +118,16 @@ uint8_t proc_split(char **args)
         }
 
         // todo 프로세스 삭제 로직
-        pm_delete(pm_object, now_fcb->fid, 0);
+        now_pcb = pm_delete(pm_object, now_fcb->fid, 0);
 
+        if (now_pcb == NULL)
+        {
+            kshputs_error("process not found or cannot be deleted\n");
+            ret = COMM_ERR;
+            break;
+        }
+
+        ret = COMM_OK;
         break;
 
     // 프로세스 정보
@@ -118,7 +148,7 @@ uint8_t proc_split(char **args)
             break;
         }
 
-        // todo 보기 권한이 있는지 확인
+        // todo: 보기 권한이 있는지 확인
         if (now_fcb->auth == 1)
         {
             kshputs_error("Syntax : proc crt {entry} {proc name}\n");

@@ -11,6 +11,14 @@
 
 extern pcb_t *current_proc;
 
+static pcb_t *mata_exec_elf_file(
+    FMv3_record *reco,
+    PMv1_object *obj,
+    const char *path,
+    uint8_t parid,
+    uint64_t argc,
+    const char *const argv[]);
+
 /*
     축약 함수
     ! 나중에 바꾸기
@@ -85,7 +93,6 @@ pcb_t *proc_turn(
         }
         if (entry_point == (void *)_task_compiler_start)
         {
-            log("this ???");
             uint64_t compiler_size = *((uint64_t *)_task_compiler_size);
 
             // ELF 이미지와 FM 헤더를 함께 저장
@@ -102,8 +109,15 @@ pcb_t *proc_turn(
         }
     }
     // 커널 실행시 내부적으로 만든 파일이 실행되는 거
-    else
+    else if (mod == 2)
     {
+        return mata_exec_elf_file(
+            reco,
+            pm_object,
+            (const char *)name,
+            0,
+            argc,
+            argv);
     }
 
     // 기본 동작
@@ -346,6 +360,63 @@ static pcb_t *elf_load_image(
     return proc;
 }
 
+static pcb_t *mata_exec_elf_file(
+    FMv3_record *reco,
+    PMv1_object *obj,
+    const char *path,
+    uint8_t parid,
+    uint64_t argc,
+    const char *const argv[])
+{
+    if (reco == NULL || obj == NULL || path == NULL)
+    {
+        return NULL;
+    }
+
+    fcb_t *file = fm_find(reco, (char *)path);
+    if (file == NULL)
+    {
+        log("ELF file not found");
+        return NULL;
+    }
+    if (file->lens < sizeof(elf_ehdr_t) || file->lens > MAX_FILE_SIZE)
+    {
+        dump("invalid ELF file length", file->lens);
+        return NULL;
+    }
+
+    uint8_t *image = (uint8_t *)fm_data_addr(reco, file);
+    if (image == NULL)
+    {
+        return NULL;
+    }
+    if (fm_dsk_ready() &&
+        fm_read(reco, file, image, file->lens, 0) != file->lens)
+    {
+        log("ELF file read error");
+        return NULL;
+    }
+    if (!elf_valid_header((elf_ehdr_t *)image, file->lens))
+    {
+        log("invalid ELF file header");
+        return NULL;
+    }
+
+    pcb_t *proc = pm_create(obj, 0, parid, file->fid, argc, argv);
+    if (proc == NULL)
+    {
+        return NULL;
+    }
+
+    if (elf_load_image(proc, image, file->lens) == NULL)
+    {
+        pm_delete_proc(obj, proc);
+        return NULL;
+    }
+
+    return proc;
+}
+
 // 파일 실행
 pcb_t *mata_exec_file(
     FMv3_record *reco,
@@ -406,6 +477,7 @@ pcb_t *mata_exec_file(
 
         if (elf_load_image(proc, ((uint8_t *)hdr) + sizeof(fm_exec_hdr_t), (uint32_t)hdr->image_size) == 0)
         {
+            pm_delete_proc(obj, proc);
             return NULL;
         }
 
@@ -420,6 +492,8 @@ pcb_t *schedule_proc(pcb_t *proc)
 
     // 다음 프로세스를 큐에서 꺼냄
     pcb_t *next = pm_run(pm_object);
+
+    proc_dump("next", next);
 
     // ! 수정하기
     // 다른 프로세스를 꺼내는 상황
