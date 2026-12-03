@@ -4,6 +4,8 @@
 #include "manage/_dm.h"
 #include "tools/_dstruc.h"
 
+#define PROC_STACK_RESERVE (16 * 1024ULL)
+
 typedef struct proc_regs_t
 {
     uint64_t reg_x[31]; // x0 ~ x30
@@ -51,6 +53,7 @@ typedef struct pcb_t
     uint8_t p_id;     // 부모의 id
     uint16_t mm_addr; // 메모리 주소
     uint8_t state;    // 프로세스 상태(00 : 활성화, 01 : 휴면 상태, 10 : 정지 상태, 11 : 좀비 상태)
+    uint16_t fid;     // 파일 id
 
     uint64_t heap_start;
     uint64_t heap_break;
@@ -100,17 +103,28 @@ typedef struct PMv1_object
 
 // init 만들기
 void pm_init();
-pcb_t *creat_proc(PMv1_object *obj, void *task, uint8_t parid);
-pcb_t *pm_create(PMv1_object *obj, uint64_t entry, uint8_t parid);
+// pcb_t *creat_proc(PMv1_object *obj, void *task, uint8_t parid);
+pcb_t *pm_create(
+    PMv1_object *obj,
+    uint64_t entry,
+    uint8_t parid,
+    uint16_t fid,
+    uint64_t argc,
+    const char *const argv[]);
 // uint8_t pm_low(PMv1_object *queue, uint8_t cmd, uint8_t val);
 // uint8_t pm_high(PMv1_object *queue, uint8_t cmd, uint8_t val);
 uint8_t pm_qaddr(PMv1_object *queue, uint8_t type, uint8_t cmd, uint8_t val);
 pcb_t *pm_run(PMv1_object *obj);
 void pm_awake(PMv1_object *obj, uint8_t cmd, pcb_t *proc);
+
+// 나중에 제거할 거
+uint8_t pm_terminate(PMv1_object *obj, pcb_t *proc);
+
 pcb_t *pm_delete(
     PMv1_object *obj,
-    uint64_t entry,
+    uint16_t fid,
     uint8_t parid);
+pcb_t *pm_delete_proc(PMv1_object *obj, pcb_t *proc);
 
 void ptp(
     PMv1_object *obj,

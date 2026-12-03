@@ -2,9 +2,10 @@
 #define __KERNEL_DEFS_H__
 
 // 전역 디버깅 플래그 관련
-#define DEBUG_DISPLAY_FLAG 1 // 참이면 GPU 모드
-#define DEBUG_DTB_FLAG 0     // 참이면 디버깅 시작
-#define DEBUG_GPU_FLAG 0     // 참이면 디버깅 시작
+#define DEBUG_DISPLAY_FLAG 1    // 참이면 GPU 모드
+#define DEBUG_DTB_FLAG 0        // 참이면 디버깅 시작
+#define DEBUG_GPU_FLAG 1        // 참이면 디버깅 시작
+#define DEBUG_DSK_FORMAT_FLAG 0 // 참이면 디스크 포맷
 
 // 인터럽트 관련
 #define enable_irq() asm volatile("msr daifclr, #2")
@@ -81,5 +82,11 @@
 #define TIMER_TICK 0x1000000 // 타이머 틱 관련
 
 // 네트워크 관리자 관련
+
+// 그래픽 관련
+#define FULL_WIDTH 640
+#define FULL_HIGHT 360
+
+#define FONT_SIZE 8
 
 #endif

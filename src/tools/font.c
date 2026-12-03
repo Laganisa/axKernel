@@ -210,8 +210,8 @@ const uint8_t font_2[8] = {
 const uint8_t font_3[8] = {
     0b00111000,
     0b00000100,
-    0b00111000,
     0b00000100,
+    0b00111000,
     0b00000100,
     0b00111000,
     0b00000000,
@@ -239,11 +239,11 @@ const uint8_t font_5[8] = {
 
 const uint8_t font_6[8] = {
     0b00111100,
-    0b00000010,
-    0b00111110,
-    0b01000010,
-    0b01000010,
-    0b00111100,
+    0b01000000,
+    0b01111000,
+    0b01000100,
+    0b01000100,
+    0b00111000,
     0b00000000,
     0b00000000};
 
@@ -711,7 +711,7 @@ const uint8_t font_e[8] = {
     0b00000000,
     0b00011000,
     0b00100100,
-    0b00111000,
+    0b00111100,
     0b00100000,
     0b00011100,
     0b00000000,
@@ -729,10 +729,10 @@ const uint8_t font_f[8] = {
 
 const uint8_t font_g[8] = {
     0b00000000,
-    0b00000000,
     0b00011000,
     0b00100100,
-    0b00011000,
+    0b00100100,
+    0b00011100,
     0b00000100,
     0b00111000,
     0b00000000};
@@ -1092,7 +1092,14 @@ void ltr(uint32_t x,
         {
             if ((glyph[row] >> (7 - col)) & 1)
             {
-                gm_pixel(x + col, y + row, 0xFFFFFFFF);
+                gm_pixel(
+                    x + col,
+                    y + row,
+                    0xFFFFFFFF,
+                    0,
+                    0,
+                    gpu_display_width,
+                    gpu_display_height);
             }
         }
     }
@@ -1119,6 +1126,27 @@ uint16_t ltrs_color(uint32_t x,
                     uint32_t y,
                     const char *string,
                     uint32_t color)
+{
+    return ltrs_color_clip(
+        x,
+        y,
+        string,
+        color,
+        0,
+        0,
+        gpu_display_width,
+        gpu_display_height);
+}
+
+uint16_t ltrs_color_clip(
+    uint32_t x,
+    uint32_t y,
+    const char *string,
+    uint32_t color,
+    uint32_t clip_x,
+    uint32_t clip_y,
+    uint32_t clip_width,
+    uint32_t clip_height)
 {
     size_t len = kstrlen(string);
     uint16_t newline_count = 0;
@@ -1169,7 +1197,7 @@ uint16_t ltrs_color(uint32_t x,
             glyph = font_table[(uint8_t)string[i]];
         }
         // 스패이스
-        else if (string[i] == 32)
+        else if (string[i] == 32 || string[i] == '\0')
         {
             glyph = font_NULL;
         }
@@ -1185,7 +1213,14 @@ uint16_t ltrs_color(uint32_t x,
             {
                 if ((glyph[row] >> (7 - col)) & 1)
                 {
-                    gm_pixel(line_x + col, line_y + row, color);
+                    gm_pixel(
+                        line_x + col,
+                        line_y + row,
+                        color,
+                        clip_x,
+                        clip_y,
+                        clip_width,
+                        clip_height);
                 }
             }
         }

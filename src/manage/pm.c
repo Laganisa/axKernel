@@ -3,9 +3,51 @@
 #include "manage/_mm.h"
 #include "global/_debug.h"
 #include "global/_alloc.h"
+#include "manage/_lm.h"
 
 extern void _proc(pcb_t *); // proc와 연결
 extern dcb_t uart_device;
+
+static uint8_t pm_user_stack_size(
+    uint64_t argc,
+    const char *const argv[],
+    uint64_t *strings_size)
+{
+    if (argc > (PROC_STACK_RESERVE / sizeof(uint64_t)) - 2 ||
+        (argc != 0 && argv == NULL))
+    {
+        return FALSE;
+    }
+
+    uint64_t total = 0;
+    for (uint64_t i = 0; i < argc; i++)
+    {
+        if (argv[i] == NULL)
+        {
+            return FALSE;
+        }
+
+        uint64_t len = 0;
+        while (len < PROC_STACK_RESERVE - total && argv[i][len] != '\0')
+        {
+            len++;
+        }
+        if (len == PROC_STACK_RESERVE - total)
+        {
+            return FALSE;
+        }
+        total += len + 1;
+    }
+
+    uint64_t vector_size = (argc + 2) * sizeof(uint64_t);
+    if (vector_size + total + 15 > PROC_STACK_RESERVE)
+    {
+        return FALSE;
+    }
+
+    *strings_size = total;
+    return TRUE;
+}
 
 /*
     프로세스 생성 및 삭제와 관련한 파일
@@ -25,16 +67,30 @@ void pm_init()
 pcb_t *pm_create(
     PMv1_object *obj,
     uint64_t entry,
-    uint8_t parid)
+    uint8_t parid,
+    uint16_t fid,
+    uint64_t argc,
+    const char *const argv[])
 {
+    // 유효하지 않은 프로세스 시작 인수입니다.
+    uint64_t strings_size = 0;
+
+    if ((entry != 0 && argc != 0) ||
+        (entry == 0 &&
+         !pm_user_stack_size(argc, argv, &strings_size)))
+    {
+        log("Invalid process start arguments");
+        return NULL;
+    }
+
     int16_t id = -1;
 
-    for (int i = 0; i < MAX_PCB_SIZE; i++)
+    for (int i = 0; i < MAX_PCB_SIZE - 1; i++)
     {
         if (obj->is_alloc[i] == 0)
         {
             obj->is_alloc[i] = 1;
-            id = i;
+            id = i + 1;
             break;
         }
     }
@@ -44,13 +100,13 @@ pcb_t *pm_create(
         return NULL;
     }
 
-    id = (uint8_t)id + 1;
     pcb_t *new_proc = &(obj->PMv1_mem[id]);
 
     // 프로세스 상태
     new_proc->id = id;      // 프로세스의 id를 할당된 pid로 변경
     new_proc->p_id = parid; // 부모 id를 수정함
     new_proc->state = 0;
+    new_proc->fid = fid; // 파일 id를 수정함
 
     new_proc->heap_start = 0;
     new_proc->heap_break = 0;
@@ -112,8 +168,39 @@ pcb_t *pm_create(
     new_proc->regs.elr_el1 = entry;                            // (ELR_EL1)
     new_proc->regs.sp = real_addr + (INITIAL_PROC_SIZE << 10); // sp
 
+    if (entry == 0)
+    {
+        uint64_t process_size = (uint64_t)INITIAL_PROC_SIZE << 10;
+        uint64_t vector_size = (argc + 2) * sizeof(uint64_t);
+        uint64_t stack_offset =
+            (process_size - vector_size - strings_size) & ~15ULL;
+        uint64_t *stack = (uint64_t *)(real_addr + stack_offset);
+        uint64_t string_offset = stack_offset + vector_size;
+
+        stack[0] = argc;
+        for (uint64_t i = 0; i < argc; i++)
+        {
+            uint64_t len = 0;
+            while (argv[i][len] != '\0')
+            {
+                len++;
+            }
+
+            stack[i + 1] = TEMP_MM_USER_BASE + string_offset;
+            for (uint64_t j = 0; j <= len; j++)
+            {
+                ((char *)(real_addr + string_offset))[j] = argv[i][j];
+            }
+            string_offset += len + 1;
+        }
+        stack[argc + 1] = 0;
+        new_proc->regs.sp = TEMP_MM_USER_BASE + stack_offset;
+    }
+
     // new_proc->regs.spsr = (entry == 0) ? 0x3c0 : 0x3c5;        // 인셉션 레벨 분기
     new_proc->regs.spsr = (entry == 0) ? 0x340 : 0x3c5; // 인셉션 레벨 분기
+
+    // dump("elr_el1", entry);
 
     return new_proc;
 }
@@ -121,17 +208,141 @@ pcb_t *pm_create(
 /*
     프로세스 생성 함수로 넘겨주는 래퍼
 */
+/*
 pcb_t *creat_proc(PMv1_object *obj, void *task, uint8_t parid)
 {
-    return pm_create(obj, (uint64_t)task, parid);
+    return pm_create(obj, (uint64_t)task, parid, 0, NULL);
+}
+*/
+
+static void pm_page_free_children(page_t *page)
+{
+    if (page == NULL || page->is_leaf)
+    {
+        return;
+    }
+
+    for (uint16_t i = 0; i < 512; i++)
+    {
+        page_t *child = page->pages[i];
+        if (child != NULL)
+        {
+            pm_page_free_children(child);
+            heap_free(child);
+            page->pages[i] = NULL;
+        }
+    }
+}
+
+static void pm_remove_queued_proc(queue *proc_queue, uint8_t id)
+{
+    uint8_t pending[MAX_PCB_SIZE];
+    uint32_t count = 0;
+
+    while (!proc_queue->empty(proc_queue) && count < MAX_PCB_SIZE)
+    {
+        uint8_t queued_id = proc_queue->pop(proc_queue);
+        if (queued_id != id)
+        {
+            pending[count++] = queued_id;
+        }
+    }
+
+    queue_init(proc_queue, proc_queue->buffer, proc_queue->size);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        proc_queue->push(proc_queue, pending[i]);
+    }
 }
 
 // 프로세스 삭제 함수
+pcb_t *pm_delete_proc(PMv1_object *obj, pcb_t *proc)
+{
+    if (obj == NULL || proc == NULL)
+    {
+        return NULL;
+    }
+
+    uint16_t proc_slot = MAX_PCB_SIZE - 1;
+    for (uint16_t slot = 0; slot < MAX_PCB_SIZE - 1; slot++)
+    {
+        uint8_t id = (uint8_t)(slot + 1);
+        if (&obj->PMv1_mem[id] == proc)
+        {
+            if (obj->is_alloc[slot] == 0 || proc->id != id)
+            {
+                return NULL;
+            }
+            proc_slot = slot;
+            break;
+        }
+    }
+
+    if (proc_slot == MAX_PCB_SIZE - 1)
+    {
+        return NULL;
+    }
+
+    if (proc == get_current_proc_addr())
+    {
+        log("Cannot delete the running process");
+        return NULL;
+    }
+
+    pm_remove_queued_proc(&obj->lowqueue, proc->id);
+    pm_remove_queued_proc(&obj->highqueue, proc->id);
+
+    if (proc->page_i != NULL)
+    {
+        pm_page_free_children(proc->page_i);
+        heap_free(proc->page_i);
+        proc->page_i = NULL;
+    }
+
+    mm_free(&mm_stack, &mm_substack, proc->mm_addr);
+    obj->proto_arr[proc->id].rule = 0;
+    obj->proto_arr[proc->id].addr = NULL;
+    obj->is_alloc[proc_slot] = 0;
+    proc->state = PROC_STOP;
+
+    return proc;
+}
+
 pcb_t *pm_delete(
     PMv1_object *obj,
-    uint64_t entry,
+    uint16_t fid,
     uint8_t parid)
 {
+    if (obj == NULL)
+    {
+        return NULL;
+    }
+
+    uint8_t found_running_proc = FALSE;
+    for (uint16_t slot = 0; slot < MAX_PCB_SIZE - 1; slot++)
+    {
+        uint8_t id = (uint8_t)(slot + 1);
+        pcb_t *candidate = &obj->PMv1_mem[id];
+        if (obj->is_alloc[slot] != 0 &&
+            candidate->id == id &&
+            candidate->fid == fid &&
+            candidate->p_id == parid)
+        {
+            if (candidate == get_current_proc_addr())
+            {
+                found_running_proc = TRUE;
+                continue;
+            }
+            return pm_delete_proc(obj, candidate);
+        }
+    }
+
+    if (found_running_proc)
+    {
+        log("Cannot delete the running process");
+    }
+
+    return NULL;
 }
 
 // TODO:

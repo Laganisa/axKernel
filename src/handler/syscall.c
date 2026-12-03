@@ -1,4 +1,5 @@
 #include "_types.h"
+#include "_defs.h"
 #include "global/_io.h"
 #include "handler/_sync.h"
 #include "handler/_syscall.h"
@@ -31,31 +32,27 @@ static uint64_t exit_call(
 {
     enter("sys_exit");
 
-    full_stop();
-
     // arg1: exit code
     // ! 아직은 그 인자에 대하여 사용하지 않음
+    pcb_t *current = get_current_proc_addr();
+    if (!pm_terminate(pm_object, current))
     {
-        pcb_t *current = get_current_proc_addr();
-        pcb_t *next;
-
-        pm_awake(pm_object, 1, current);
-        next = pm_run(pm_object);
-
-        // 다음 값이 무었인지 확인하기
-        dump("next", (uint64_t)(uintptr_t)next);
-
-        current_proc = next;
-
-        if (next != 0)
-        {
-            _proc(next);
-        }
-
-        // 대기 함수 이거 나중에 바꿔야지
-        while (1)
-            ;
+        log("Cannot terminate the current process");
+        full_stop();
     }
+
+    pcb_t *next = pm_run(pm_object);
+    if (next == current ||
+        next->state == PROC_STOP ||
+        next->state == PROC_ZOMB)
+    {
+        full_stop();
+    }
+
+    current_proc = next;
+    _proc(next);
+
+    full_stop();
     return 0;
 }
 
@@ -133,7 +130,13 @@ static uint64_t write_call(
     uint64_t arg4,
     uint64_t arg5)
 {
-    // enter("sys_write");
+    /*
+        enter("sys_write");
+
+       dump("wt arg1", arg1);
+       dump("wt arg2", arg2);
+       dump("wt arg3", arg3);
+   */
 
     int fd = (int)arg1;
     void *buf = (void *)arg2;
@@ -215,8 +218,8 @@ static uint64_t read_call(
     {
         if (count > (size_t)(uint32_t)-1)
         {
-            exit("sys_read");
-            log("!");
+            // exit("sys_read");
+            // log("!");
             return (uint64_t)-1;
         }
 
@@ -237,7 +240,7 @@ static uint64_t read_call(
             current_proc->control[fd].file_offset += read_bytes;
         }
 
-        exit("sys_read");
+        // exit("sys_read");
         return read_bytes;
     }
 }
@@ -254,8 +257,10 @@ static uint64_t open_call(
     uint64_t arg5)
 {
     /*
-    dump("arg1", arg1);
-    dump("arg2", arg2);
+    enter("sys_open");
+
+    dump("op arg1", arg1);
+    dump("op arg2", arg2);
     */
 
     // 어디를 어떻게 열지
@@ -306,6 +311,7 @@ static uint64_t open_call(
         if (fil == NULL)
         {
             current_proc->control[now_fd].is_ctrl_alloc = 0;
+            log("file not found");
             return -1;
         }
 
@@ -315,7 +321,7 @@ static uint64_t open_call(
         // append
         if (((flags >> 3) & 1) != 0)
         {
-            current_proc->control[now_fd].file_offset = fil->lens * 1024;
+            current_proc->control[now_fd].file_offset = fil->lens;
         }
         else
         {
@@ -683,6 +689,116 @@ static uint64_t disk_store_call(
 
 #pragma endregion
 
+#pragma region gui_call
+
+// 픽셀 그리는 함수
+static uint64_t gui_pixel_call(
+    uint64_t arg1,
+    uint64_t arg2,
+    uint64_t arg3,
+    uint64_t arg4,
+    uint64_t arg5)
+{
+    /*
+        dump("arg1", arg1);
+        dump("arg2", arg2);
+        dump("arg3", arg3);
+    */
+    // TODO:
+}
+
+// 선 그리는 함수
+static uint64_t gui_line_call(
+    uint64_t arg1,
+    uint64_t arg2,
+    uint64_t arg3,
+    uint64_t arg4,
+    uint64_t arg5)
+{
+    /*
+        dump("arg1", arg1);
+        dump("arg2", arg2);
+        dump("arg3", arg3);
+    */
+    // TODO:
+}
+
+// 사각형 그리기
+static uint64_t gui_rect_call(
+    uint64_t arg1,
+    uint64_t arg2,
+    uint64_t arg3,
+    uint64_t arg4,
+    uint64_t arg5)
+{
+    /*
+        dump("arg1", arg1);
+        dump("arg2", arg2);
+        dump("arg3", arg3);
+    */
+    // TODO:
+
+    uint32_t x = (uint32_t)arg1;
+    uint32_t y = (uint32_t)arg1;
+    uint32_t w = (uint32_t)arg1;
+    uint32_t h = (uint32_t)arg1;
+
+    uint32_t color = (uint32_t)arg1;
+
+    // wm 함수 호출
+}
+
+// 글씨 그려주는 함수
+static uint64_t gui_ltr_call(
+    uint64_t arg1,
+    uint64_t arg2,
+    uint64_t arg3,
+    uint64_t arg4,
+    uint64_t arg5)
+{
+    /*
+        dump("arg1", arg1);
+        dump("arg2", arg2);
+        dump("arg3", arg3);
+    */
+    // TODO:
+}
+
+// 화면 초기화 함수
+static uint64_t gui_clear_call(
+    uint64_t arg1,
+    uint64_t arg2,
+    uint64_t arg3,
+    uint64_t arg4,
+    uint64_t arg5)
+{
+    /*
+        dump("arg1", arg1);
+        dump("arg2", arg2);
+        dump("arg3", arg3);
+    */
+    // TODO:
+}
+
+// 이미지 콜
+// TODO: 아직 개발중
+static uint64_t gui_image_call(
+    uint64_t arg1,
+    uint64_t arg2,
+    uint64_t arg3,
+    uint64_t arg4,
+    uint64_t arg5)
+{
+    /*
+        dump("arg1", arg1);
+        dump("arg2", arg2);
+        dump("arg3", arg3);
+    */
+    // TODO:
+}
+
+#pragma endregion
+
 static uint64_t reserved_call(
     uint64_t arg1,
     uint64_t arg2,
@@ -769,12 +885,14 @@ static uint64_t (*call_table[64])(
     [SYS_RESERVED53] = reserved_call,
     [SYS_RESERVED54] = reserved_call,
     [SYS_RESERVED55] = reserved_call,
-    [SYS_RESERVED56] = reserved_call,
-    [SYS_RESERVED57] = reserved_call,
-    [SYS_RESERVED58] = reserved_call,
-    [SYS_RESERVED59] = reserved_call,
-    [SYS_RESERVED60] = reserved_call,
-    [SYS_RESERVED61] = reserved_call,
+
+    /* Gui */
+    [SYS_GUI_PIXEL] = gui_pixel_call,
+    [SYS_GUI_LINE] = gui_line_call,
+    [SYS_GUI_RECT] = gui_rect_call,
+    [SYS_GUI_LTR] = gui_ltr_call,
+    [SYS_GUI_CLEAR] = gui_clear_call,
+    [SYS_GUI_IMAGE] = gui_image_call,
     [SYS_RESERVED62] = reserved_call,
     [SYS_RESERVED63] = reserved_call,
 };
@@ -787,7 +905,6 @@ uint64_t svc_a64_handle(
     uint64_t arg4,
     uint64_t arg5)
 {
-
     if (syscall_num < 64 && call_table[syscall_num] != NULL)
     {
         uint64_t ret = call_table[syscall_num](

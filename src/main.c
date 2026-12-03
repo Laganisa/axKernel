@@ -15,6 +15,7 @@
 #include "global/_dtb.h"
 
 #include "manage/_mm.h" // 메모리 관리자 헤더
+#include "manage/_lm.h"
 #include "manage/_pm.h" // 프로세스 관리자 헤더
 #include "manage/_fm.h" // 파일 관리자 헤더
 #include "manage/_nm.h" // 네트워크 관리자 헤더
@@ -25,6 +26,7 @@
 
 #include "tools/_asm.h" // 어셈블리 함수가 있는 헤더
 #include "tools/_virtio.h"
+#include "tools/_vser.h"
 
 // 내장 커널 펌웨어 헤더
 #include "frm/ksh.h"  // 커널 쉘 헤더
@@ -62,7 +64,8 @@ void master(uint64_t dtb_addr)
     dump("Passed_DTB_addr", dtb_addr);
 #endif
 
-    // dtb 파싱 후 연동
+    // Temporary identity map keeps boot data and MMIO reachable during DTB parsing.
+    temp_mmu_init();
     parse_dtb(dtb_addr);
 
 #if defined(NET)
@@ -78,38 +81,6 @@ void master(uint64_t dtb_addr)
 #endif
 }
 
-static void foo(void)
-{
-    enter("foo\n");
-
-    // gpu_init();
-    // vsnd_init();
-
-    // ltrs(16, 16, "AxKernel!");
-
-    // net_TX_main();
-
-    /*
-    gic_init();
-
-    blk_init();
-    */
-
-    /*
-    ltrs(16, 16, "AxKernel!");
-
-    gm_rect(40, 40, 120, 60, 0xFFFF0000);
-    gm_copy(40, 40, 159, 99);
-    gm_paste(180, 40);
-    gm_line(40, 120, 300, 120, 0xFFFFFFFF);
-    */
-
-    while (1)
-    {
-        ;
-    }
-}
-
 // 임시 함수로 빼기전 개발용 매인
 void devo_main(void)
 {
@@ -117,6 +88,8 @@ void devo_main(void)
 }
 
 #define B_MAIN_FLAG 6
+
+uint8_t global_dsk_mut;
 
 void kernel_main(void)
 {
@@ -136,16 +109,34 @@ void kernel_main(void)
     // 관리자 초기화
     mm_init(&mm_stack, USER_PROC_START);
     fm_init((uint64_t *)USER_FILE_START);
+
+#if DEBUG_DSK_FORMAT_FLAG == 1
+    if (!dsk_fs_format_vblk())
+    {
+        puts("DSK format failed\n");
+    }
+#endif
+
+    global_dsk_mut = 1;
+    if (!fm_dsk_mount(fm_record))
+    {
+        global_dsk_mut = 0;
+        puts("DSK filesystem unavailable; continuing with RAM-backed FM\n");
+    }
+
+    dump("gloval", global_dsk_mut);
+
     pm_init();
 
     nm_init();
+    vser_init();
 
-    /*
-        그래픽을 사용하여 부팅 로그를 만들기
-    */
-
-#if DEBUG_DISPLAY_FLAG == 1
+/*
+    그래픽을 사용하여 부팅 로그를 만들기
+*/
+#if (DEBUG_DISPLAY_FLAG == 1)
     gpu_init();
+    wm_init();
 #endif
 
     puts("Booting AxKernel!\n");
@@ -159,9 +150,9 @@ void kernel_main(void)
     {
         // 프로세스 전환 테스트 로직
 
-        pcb_t *proc1 = proc_turn(fm_record, "INFA.BIN", task_inf_A, 0);
+        pcb_t *proc1 = proc_turn(fm_record, "INFA.BIN", task_inf_A, 0, NULL, 0);
 
-        pcb_t *proc2 = proc_turn(fm_record, "INFB.BIN", task_inf_B, 0);
+        pcb_t *proc2 = proc_turn(fm_record, "INFB.BIN", task_inf_B, 0, NULL, 0);
         pm_awake(pm_object, 0, proc2);
 
         proc_dump("proc1", proc1);
@@ -174,14 +165,20 @@ void kernel_main(void)
         current_proc = proc1;
         _proc(proc1);
     }
+    // 이젠 내장 쉘을 사용함
     else if (B_MAIN_FLAG == 2)
     {
+
+        char *data = "int main(){ return 0 }";
+        const char *shell_argv[] = {"shel.bin", data};
 
         // 쉘 테스트 로직
         pcb_t *shell_proc = proc_turn(
             fm_record,
             "shel.bin",
             _task_shell_start,
+            2,
+            shell_argv,
             1);
 
         pm_awake(pm_object, 0, shell_proc);
@@ -189,13 +186,16 @@ void kernel_main(void)
         proc_dump("shell proc", shell_proc);
 
         current_proc = shell_proc;
+
         _proc(shell_proc);
     }
+    // 이젠 내장 브릿지를 사용함
+    // 하지만 남겨두기
     else if (B_MAIN_FLAG == 3)
     {
         // 브릿지 테스트 로직
 
-        pcb_t *brdge_proc = proc_turn(fm_record, "brdge.bin", _task_bridge_start, 1);
+        pcb_t *brdge_proc = proc_turn(fm_record, "brdge.bin", _task_bridge_start, 0, NULL, 1);
         pm_awake(pm_object, 0, brdge_proc);
 
         proc_dump("brdge proc", brdge_proc);
@@ -203,6 +203,7 @@ void kernel_main(void)
         current_proc = brdge_proc;
         _proc(brdge_proc);
     }
+    // 컴파일러는 이제 직접 실행되지 않음
     else if (B_MAIN_FLAG == 4)
     {
         // 컴파일러 테스트 로직
@@ -211,15 +212,20 @@ void kernel_main(void)
             fm_record,
             "compil.bin",
             _task_compiler_start,
+            0,
+            NULL,
             1);
 
         pm_awake(pm_object, 0, compil_proc);
 
         proc_dump("compil proc", compil_proc);
 
+        // page_dump(compil_proc);
+
         current_proc = compil_proc;
         _proc(compil_proc);
     }
+    // ipc는 추후 검증이 더 필요함
     else if (B_MAIN_FLAG == 5)
     {
         // ipc 테스트 로직
@@ -228,10 +234,10 @@ void kernel_main(void)
             쉘이랑 브릿지 2개를 띄워서 테스트
         */
 
-        pcb_t *shell_proc = proc_turn(fm_record, "shel.bin", _task_shell_start, 1);
+        pcb_t *shell_proc = proc_turn(fm_record, "shel.bin", _task_shell_start, 0, NULL, 1);
         pm_awake(pm_object, 0, shell_proc);
 
-        pcb_t *bridge_proc = proc_turn(fm_record, "bridge.bin", _task_bridge_start, 1);
+        pcb_t *bridge_proc = proc_turn(fm_record, "bridge.bin", _task_bridge_start, 0, NULL, 1);
 
         // pcb_t *bridge_proc = proc_turn(fm_record, "bridge.bin", _task_bridge_start, 1);
         // pm_awake(pm_object, 0, bridge_proc);
@@ -245,13 +251,23 @@ void kernel_main(void)
 
         _proc(bridge_proc);
     }
+    // 이 분기를 많이 사용할 것임
     else if (B_MAIN_FLAG == 6)
     {
-        pcb_t *proc1 = proc_turn(fm_record, "INFA.BIN", kshell, 0);
+        pcb_t *proc1 = proc_turn(
+            fm_record, "kshell",
+            kshell,
+            0,
+            NULL,
+            0);
 
         proc_dump("proc1", proc1);
 
         current_proc = proc1;
+#if DEBUG_DISPLAY_FLAG == 1
+        wm_create(proc1->id, 0, 0, 640, 360, NULL);
+#endif
+
         _proc(proc1);
     }
     else

@@ -60,6 +60,9 @@ typedef struct NMv1_connect
 #define nm_connect (*(NMv1_connect *)NM_ADDR_START)
 void nm_cap(uint8_t *dst, const void *data, uint16_t len, uint16_t type);
 uint64_t nm_discap();
+uint8_t nm_arp_set_ipv4(const uint8_t ip[4]);
+uint8_t nm_arp_lookup(const uint8_t ip[4], uint8_t mac[6]);
+uint8_t nm_arp_request(const uint8_t target_ip[4]);
 void nm_init();
 uint8_t nm_queue(NMv1_connect *queue, uint8_t cmd, uint8_t val); // 송신용도
 
